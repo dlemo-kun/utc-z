@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>UTC Clock</title>
+  <title>UTC-Z</title>
   <style>
     html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;user-select:none}
     #stage{position:relative;width:1920px;height:1080px;overflow:hidden;flex-shrink:0;background:#000;transform-origin:center}
@@ -16,26 +16,60 @@
     #m1{left:950px}
     #m2{left:1175px}
   </style>
+  <link rel="icon" type="image/webp" href="favicon.webp">
 </head>
 <body>
   <div id="stage">
-    <img id="bg" src="background.png" alt="">
+    <img id="bg" src="background.webp" alt="">
     <img id="h1" class="p" alt="">
     <img id="h2" class="p" alt="">
-    <img id="c" class="p" src="colon.png" alt="">
+    <img id="c" class="p" src="colon.webp" alt="">
     <img id="m1" class="p" alt="">
     <img id="m2" class="p" alt="">
   </div>
   <script>
     const s=document.getElementById("stage"),c=document.getElementById("c"),d=["h1","h2","m1","m2"].map(id=>document.getElementById(id));
     const fit=()=>s.style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`;
-    let lastT="",lastS=-1;
+    let baseUtc=Date.now(),basePerf=performance.now(),lastT="",lastS=-1;
+    const nowUtc=()=>new Date(baseUtc+(performance.now()-basePerf));
+    async function syncTime(){
+      const sources=[
+        {name:"www.timeapi.io",get:async()=>{
+          const r=await fetch("https://www.timeapi.io/api/time/current/zone?timeZone=UTC",{cache:"no-store",signal:AbortSignal.timeout(4000)});
+          const j=await r.json();
+          return Date.parse(/Z|[+-]\d\d:\d\d$/.test(j.dateTime)?j.dateTime:j.dateTime+"Z");
+        }},
+        {name:"worldtimeapi.org",get:async()=>{
+          const r=await fetch("https://worldtimeapi.org/api/timezone/Etc/UTC",{cache:"no-store",signal:AbortSignal.timeout(4000)});
+          const j=await r.json();
+          return Date.parse(j.utc_datetime);
+        }}
+      ];
+      for(const s of sources){
+        try{
+          const t0=performance.now(),ms=await s.get(),t1=performance.now();
+          if(Number.isFinite(ms)){
+            baseUtc=ms+(t1-t0)/2;basePerf=t1;
+            console.log(`UTC-Z time synced from: ${s.name}`);
+            tick();
+            return;
+          }
+        }catch(err){
+          console.warn(`Failed to sync from ${s.name}:`,err);
+        }
+      }
+      baseUtc=Date.now();basePerf=performance.now();
+      console.log("Could not connect to any API. Using device time.");
+    }
     function tick(){
-      const n=new Date(),t=String(n.getUTCHours()).padStart(2,"0")+String(n.getUTCMinutes()).padStart(2,"0"),sec=n.getUTCSeconds();
-      if(t!==lastT){d.forEach((el,i)=>el.src=t[i]+".png");lastT=t}
+      const n=nowUtc(),t=String(n.getUTCHours()).padStart(2,"0")+String(n.getUTCMinutes()).padStart(2,"0"),sec=n.getUTCSeconds();
+      if(t!==lastT){d.forEach((el,i)=>el.src=t[i]+".webp");lastT=t}
       if(sec!==lastS){c.classList.toggle("off",sec%2!==0);lastS=sec}
     }
-    fit();addEventListener("resize",fit);tick();setInterval(tick,120);
+    fit();addEventListener("resize",fit);
+    console.log("Using device time while syncing with the API...");
+    tick();setInterval(tick,120);
+    syncTime();
   </script>
 </body>
 </html>
