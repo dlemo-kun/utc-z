@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>UTC-Z</title>
   <style>
-    html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;user-select:none}
+    html,body{margin:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;user-select:none}
     #stage{position:relative;width:1920px;height:1080px;overflow:hidden;flex-shrink:0;background:#000;transform-origin:center}
     #bg{position:absolute;inset:0;width:1920px;height:1080px;display:block;pointer-events:none}
     .p{position:absolute;top:300px;height:520px;display:block;pointer-events:none;transform:scale(.7)}
@@ -33,33 +33,25 @@
     let baseUtc=Date.now(),basePerf=performance.now(),lastT="",lastS=-1;
     const nowUtc=()=>new Date(baseUtc+(performance.now()-basePerf));
     async function syncTime(){
-      const sources=[
-        {name:"www.timeapi.io",get:async()=>{
-          const r=await fetch("https://www.timeapi.io/api/time/current/zone?timeZone=UTC",{cache:"no-store",signal:AbortSignal.timeout(4000)});
-          const j=await r.json();
-          return Date.parse(/Z|[+-]\d\d:\d\d$/.test(j.dateTime)?j.dateTime:j.dateTime+"Z");
-        }},
-        {name:"worldtimeapi.org",get:async()=>{
-          const r=await fetch("https://worldtimeapi.org/api/timezone/Etc/UTC",{cache:"no-store",signal:AbortSignal.timeout(4000)});
-          const j=await r.json();
-          return Date.parse(j.utc_datetime);
-        }}
-      ];
-      for(const s of sources){
-        try{
-          const t0=performance.now(),ms=await s.get(),t1=performance.now();
+      try{
+        const t0=performance.now();
+        const r=await fetch(location.href,{method:"HEAD",cache:"no-store",signal:AbortSignal.timeout(4000)});
+        const t1=performance.now();
+        const dHdr=r.headers.get("Date");
+        if(dHdr){
+          const ms=Date.parse(dHdr);
           if(Number.isFinite(ms)){
             baseUtc=ms+(t1-t0)/2;basePerf=t1;
-            console.log(`UTC-Z time synced from: ${s.name}`);
+            console.log("UTC-Z time synced from server.");
             tick();
             return;
           }
-        }catch(err){
-          console.warn(`Failed to sync from ${s.name}:`,err);
         }
+      }catch(err){
+        console.warn("Failed to sync from server:",err);
       }
       baseUtc=Date.now();basePerf=performance.now();
-      console.log("Could not connect to any API. Using device time.");
+      console.log("Could not sync with server. Using device time.");
     }
     function tick(){
       const n=nowUtc(),t=String(n.getUTCHours()).padStart(2,"0")+String(n.getUTCMinutes()).padStart(2,"0"),sec=n.getUTCSeconds();
@@ -67,7 +59,6 @@
       if(sec!==lastS){c.classList.toggle("off",sec%2!==0);lastS=sec}
     }
     fit();addEventListener("resize",fit);
-    console.log("Using device time while syncing with the API...");
     tick();setInterval(tick,120);
     syncTime();
   </script>
