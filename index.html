@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UTC Clock</title>
+  <style>
+    html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;user-select:none}
+    #stage{position:relative;width:1920px;height:1080px;overflow:hidden;flex-shrink:0;background:#000;transform-origin:center}
+    #bg{position:absolute;inset:0;width:1920px;height:1080px;display:block;pointer-events:none}
+    .p{position:absolute;top:300px;height:520px;display:block;pointer-events:none;transform:scale(.7)}
+    #h1{left:425px}
+    #h2{left:650px}
+    #c{left:800px;transition:opacity .14s ease-in-out}
+    #c.off{opacity:0}
+    #m1{left:950px}
+    #m2{left:1175px}
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <img id="bg" src="background.png" alt="">
+    <img id="h1" class="p" alt="">
+    <img id="h2" class="p" alt="">
+    <img id="c" class="p" src="colon.png" alt="">
+    <img id="m1" class="p" alt="">
+    <img id="m2" class="p" alt="">
+  </div>
+  <script>
+    const s=document.getElementById("stage"),c=document.getElementById("c"),d=["h1","h2","m1","m2"].map(id=>document.getElementById(id));
+    const fit=()=>s.style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`;
+    let lastT="",lastS=-1;
+    function tick(){
+      const n=new Date(),t=String(n.getUTCHours()).padStart(2,"0")+String(n.getUTCMinutes()).padStart(2,"0"),sec=n.getUTCSeconds();
+      if(t!==lastT){d.forEach((el,i)=>el.src=t[i]+".png");lastT=t}
+      if(sec!==lastS){c.classList.toggle("off",sec%2!==0);lastS=sec}
+    }
+    fit();addEventListener("resize",fit);tick();setInterval(tick,120);
+  </script>
+</body>
+</html>
