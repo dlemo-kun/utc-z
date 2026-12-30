@@ -1,0 +1,17 @@
+{
+  "app_name": "UTC-Z",
+  "package_id": "io.github.dlemokun.utcz",
+  "version_name": "1.0.0",
+  "version_code": 1,
+  "mode": "online",
+  "url": "https://utc-z.pages.dev",
+  "web_dir": ".",
+  "entry_file": "index.html",
+  "build_command": "",
+  "icon_path": "favicon.png",
+  "theme_color": "#0F172A",
+  "pull_to_refresh": false,
+  "allow_external_links": true,
+  "keep_screen_on": false,
+  "create_release": true
+}
